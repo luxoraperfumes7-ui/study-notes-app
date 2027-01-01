@@ -24,19 +24,23 @@
     border-radius:12px; font-size:17px; font-weight:bold; cursor:pointer;
     box-shadow:0 8px 20px rgba(37,211,102,0.4); transition:all .15s; }
   #login button:hover { transform:translateY(-2px); }
-  #login button:active { transform:translateY(1px); }
   #loginMsg { color:#ffd0d0; margin-top:12px; font-size:14px; }
   #chat { display:flex; flex-direction:column; height:100vh;
     background:linear-gradient(160deg,#ece5dd,#d9cfc3); }
-  .top { background:linear-gradient(135deg,#075e54,#0a7d6f); color:#fff; padding:14px;
+  .top { background:linear-gradient(135deg,#075e54,#0a7d6f); color:#fff; padding:10px 14px;
     display:flex; justify-content:space-between; align-items:center;
     box-shadow:0 4px 15px rgba(0,0,0,0.25); z-index:5; }
-  .top b { font-size:15px; }
-  .top button { background:rgba(255,255,255,0.18); color:#fff; border:none; padding:9px 12px;
-    border-radius:10px; margin-left:6px; font-size:13px; cursor:pointer;
+  .peer { display:flex; align-items:center; gap:10px; }
+  .avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#25d366,#128c7e);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:18px;
+    box-shadow:0 3px 8px rgba(0,0,0,0.3); }
+  .pname { font-size:15px; font-weight:bold; }
+  .pstatus { font-size:11px; opacity:0.9; }
+  .top .icons button { background:rgba(255,255,255,0.18); color:#fff; border:none; padding:8px 10px;
+    border-radius:10px; margin-left:5px; font-size:14px; cursor:pointer;
     box-shadow:0 3px 8px rgba(0,0,0,0.2); transition:all .15s; }
-  .top button:hover { background:rgba(255,255,255,0.3); transform:translateY(-1px); }
-  .top button:active { transform:translateY(1px); }
+  .top .icons button:hover { background:rgba(255,255,255,0.3); transform:translateY(-1px); }
+  .top .icons button:active { transform:translateY(1px); }
   #messages { flex:1; overflow-y:auto; padding:14px; }
   .msg { max-width:75%; padding:9px 13px; margin:8px 0; border-radius:14px;
     word-wrap:break-word; clear:both; position:relative;
@@ -54,30 +58,45 @@
     background:#f7f7f7; box-shadow:0 -4px 15px rgba(0,0,0,0.12); }
   .bottom input[type=text] { flex:1; padding:13px 16px; border:none; border-radius:25px;
     font-size:15px; background:#fff; box-shadow:inset 0 2px 5px rgba(0,0,0,0.08); outline:none; }
-  .bottom button { background:linear-gradient(135deg,#075e54,#0a7d6f); color:#fff; border:none;
+  .bottom .send { background:linear-gradient(135deg,#075e54,#0a7d6f); color:#fff; border:none;
     width:48px; height:48px; border-radius:50%; margin-left:8px; font-size:20px; cursor:pointer;
     box-shadow:0 6px 15px rgba(7,94,84,0.4); transition:all .15s; }
-  .bottom button:hover { transform:scale(1.08) translateY(-2px); }
-  .bottom button:active { transform:scale(0.95); }
+  .bottom .send:hover { transform:scale(1.08) translateY(-2px); }
+  .bottom .send:active { transform:scale(0.95); }
+  /* DARK MODE */
+  body.dark #chat { background:linear-gradient(160deg,#0b141a,#1f2c34); }
+  body.dark .other { background:linear-gradient(135deg,#202c33,#2a3942); color:#e9edef; }
+  body.dark .me { background:linear-gradient(135deg,#005c4b,#025144); color:#e9edef; }
+  body.dark .other .name { color:#ffb37a; } body.dark .me .name { color:#8fd9c0; }
+  body.dark .msg small { color:#aaa; }
+  body.dark .bottom { background:#1f2c34; }
+  body.dark .bottom input[type=text] { background:#2a3942; color:#e9edef; }
 </style>
 </head>
 <body>
 
 <div id="login">
-  <div class="card">
+  <form class="card" onsubmit="event.preventDefault(); doLogin();">
     <h2>📘 Study Notes</h2>
-    <input id="email" placeholder="Login ID">
-    <input id="pass" type="password" placeholder="Password">
-    <button onclick="doLogin()">Login</button>
+    <input id="email" type="email" autocomplete="username" placeholder="Login ID">
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Password">
+    <button type="submit">Login</button>
     <div id="loginMsg"></div>
-  </div>
+  </form>
 </div>
 
 <div id="chat" class="hidden">
   <div class="top">
-    <b id="meName"></b>
-    <div>
-      <button onclick="videoCall()">📹 Call</button>
+    <div class="peer">
+      <div class="avatar" id="peerAvatar">?</div>
+      <div>
+        <div class="pname" id="peerName">...</div>
+        <div class="pstatus" id="peerStatus"></div>
+      </div>
+    </div>
+    <div class="icons">
+      <button onclick="toggleDark()">🌙</button>
+      <button onclick="videoCall()">📹</button>
       <button onclick="clearChat()">🗑️</button>
       <button onclick="logout()">↩</button>
     </div>
@@ -85,7 +104,7 @@
   <div id="messages"></div>
   <div class="bottom">
     <input type="text" id="text" placeholder="Message..." onkeypress="if(event.key==='Enter')send()">
-    <button onclick="send()">➤</button>
+    <button class="send" onclick="send()">➤</button>
   </div>
 </div>
 
@@ -102,115 +121,131 @@
     appId: "1:1012593303302:web:b8a7cfb9992b714eaa0887"
   };
   const ROOM = 'study-notes-room-8471xyz';
-
-  // ↓↓↓ YAHAN NAAM BADAL SAKTE HO ↓↓↓
   const NAMES = { "notes1@study.com": "R", "notes2@study.com": "N" };
   function nick(email){ return NAMES[email] || email.split('@')[0]; }
 
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
   const db = firebase.firestore();
-  let me = '', unsub = null, firstLoad = true, myClearedAt = null;
+  const TS = firebase.firestore.FieldValue.serverTimestamp;
+  let me='', otherEmail='', unsub=null, firstLoad=true, myClearedAt=null;
+  let typingState=false, typingTimer=null, peerData=null, beatTimer=null, peerRenderTimer=null, typingAttached=false;
 
   function esc(s){ const d=document.createElement('div'); d.innerText=s; return d.innerHTML; }
 
-  function doLogin() {
-    const email = document.getElementById('email').value.trim();
-    const pass = document.getElementById('pass').value;
-    auth.signInWithEmailAndPassword(email, pass)
-      .catch(() => document.getElementById('loginMsg').innerText = 'Galat ID ya password');
+  function doLogin(){
+    const email=document.getElementById('email').value.trim();
+    const pass=document.getElementById('pass').value;
+    auth.signInWithEmailAndPassword(email,pass)
+      .catch(()=>document.getElementById('loginMsg').innerText='Galat ID ya password');
   }
 
   auth.onAuthStateChanged(function(user){
-    if (user) {
-      me = user.email;
+    if(user){
+      me=user.email;
+      otherEmail=Object.keys(NAMES).find(e=>e!==me)||'';
       document.getElementById('login').classList.add('hidden');
       document.getElementById('chat').classList.remove('hidden');
-      document.getElementById('meName').innerText = 'Logged in: ' + nick(me);
-      if ("Notification" in window && Notification.permission !== 'granted') Notification.requestPermission();
-      startChat();
+      if("Notification" in window && Notification.permission!=='granted') Notification.requestPermission();
+      startPresence(); watchPeer(); renderPeer(); startChat();
     } else {
       document.getElementById('login').classList.remove('hidden');
       document.getElementById('chat').classList.add('hidden');
-      if (unsub) unsub();
+      if(unsub) unsub();
     }
   });
 
+  /* PRESENCE + TYPING */
+  function beat(){ db.collection('status').doc(me).set({ lastActive:TS(), typing:typingState }, {merge:true}); }
+  function setTyping(v){ typingState=v; db.collection('status').doc(me).set({ typing:v, lastActive:TS() }, {merge:true}); }
+  function startPresence(){
+    beat();
+    if(!beatTimer) beatTimer=setInterval(beat,10000);
+    if(!peerRenderTimer) peerRenderTimer=setInterval(renderPeer,8000);
+    if(!typingAttached){
+      document.getElementById('text').addEventListener('input',function(){
+        setTyping(true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>setTyping(false),2000);
+      });
+      typingAttached=true;
+    }
+  }
+  function watchPeer(){ if(!otherEmail) return; db.collection('status').doc(otherEmail).onSnapshot(function(d){ peerData=d.exists?d.data():null; renderPeer(); }); }
+  function clk(d){ return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+  function renderPeer(){
+    const nm=nick(otherEmail||'?');
+    document.getElementById('peerName').innerText=nm;
+    document.getElementById('peerAvatar').innerText=nm.charAt(0).toUpperCase();
+    let s='offline';
+    if(peerData){
+      const la=peerData.lastActive?peerData.lastActive.toDate().getTime():0;
+      const fresh=(Date.now()-la)<30000;
+      if(peerData.typing && fresh) s='typing...';
+      else if(fresh) s='🟢 Online';
+      else if(la) s='last seen '+clk(new Date(la));
+    }
+    document.getElementById('peerStatus').innerText=s;
+  }
+  window.addEventListener('beforeunload',function(){ try{ db.collection('status').doc(me).set({typing:false},{merge:true}); }catch(e){} });
+
+  /* SOUND */
+  function beep(){ try{ const a=new (window.AudioContext||window.webkitAudioContext)();
+    const o=a.createOscillator(), g=a.createGain(); o.connect(g); g.connect(a.destination);
+    o.frequency.value=620; g.gain.value=0.08; o.start(); o.stop(a.currentTime+0.15); }catch(e){} }
+
+  /* CHAT */
   function startChat(){
     db.collection('clears').doc(me).get().then(function(doc){
-      myClearedAt = (doc.exists && doc.data().clearedAt) ? doc.data().clearedAt : null;
-      document.getElementById('messages').innerHTML = '';
-      firstLoad = true;
-      listen();
+      myClearedAt=(doc.exists && doc.data().clearedAt)?doc.data().clearedAt:null;
+      document.getElementById('messages').innerHTML='';
+      firstLoad=true; listen();
     });
   }
-
-  function fmtTime(m){
-    if(!m.createdAt) return '';
+  function fmtTime(m){ if(!m.createdAt) return '';
     const d=m.createdAt.toDate();
-    return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
-  }
-  function msgHtml(m, mine){
-    let tick = mine ? (m.seen ? '<span class="tick seen">✓✓</span>' : '<span class="tick">✓</span>') : '';
-    const name = mine ? 'You' : esc(nick(m.sender));
+    return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+clk(d); }
+  function msgHtml(m,mine){
+    let tick=mine?(m.seen?'<span class="tick seen">✓✓</span>':'<span class="tick">✓</span>'):'';
+    const name=mine?'You':esc(nick(m.sender));
     return '<div class="name">'+name+'</div>'+esc(m.text)+'<small>'+fmtTime(m)+' '+tick+'</small>';
   }
-
-  function listen() {
-    if (unsub) unsub();
-    let q = db.collection('messages');
-    if (myClearedAt) q = q.where('createdAt', '>', myClearedAt);
-    q = q.orderBy('createdAt');
-    unsub = q.onSnapshot(function(snap){
-      const box = document.getElementById('messages');
+  function listen(){
+    if(unsub) unsub();
+    let q=db.collection('messages');
+    if(myClearedAt) q=q.where('createdAt','>',myClearedAt);
+    q=q.orderBy('createdAt');
+    unsub=q.onSnapshot(function(snap){
+      const box=document.getElementById('messages');
       snap.docChanges().forEach(function(ch){
-        const m = ch.doc.data(); const id = ch.doc.id; const mine = (m.sender === me);
-        if (ch.type === 'added') {
-          if (!firstLoad && !mine && document.hidden) notify(m);
-          const div = document.createElement('div');
-          div.className = 'msg ' + (mine ? 'me' : 'other');
-          div.id = 'm_' + id;
-          div.innerHTML = msgHtml(m, mine);
-          box.appendChild(div);
-          if (!mine && !m.seen) ch.doc.ref.update({ seen: true });
-        } else if (ch.type === 'modified') {
-          const el = document.getElementById('m_' + id);
-          if (el) el.innerHTML = msgHtml(m, mine);
-          if (!mine && !m.seen) ch.doc.ref.update({ seen: true });
-        } else if (ch.type === 'removed') {
-          const el = document.getElementById('m_' + id); if (el) el.remove();
-        }
+        const m=ch.doc.data(), id=ch.doc.id, mine=(m.sender===me);
+        if(ch.type==='added'){
+          if(!firstLoad && !mine){ beep(); if(document.hidden) notify(m); }
+          const div=document.createElement('div');
+          div.className='msg '+(mine?'me':'other'); div.id='m_'+id;
+          div.innerHTML=msgHtml(m,mine); box.appendChild(div);
+          if(!mine && !m.seen) ch.doc.ref.update({seen:true});
+        } else if(ch.type==='modified'){
+          const el=document.getElementById('m_'+id); if(el) el.innerHTML=msgHtml(m,mine);
+          if(!mine && !m.seen) ch.doc.ref.update({seen:true});
+        } else if(ch.type==='removed'){ const el=document.getElementById('m_'+id); if(el) el.remove(); }
       });
-      firstLoad = false;
-      box.scrollTop = box.scrollHeight;
+      firstLoad=false; box.scrollTop=box.scrollHeight;
     });
   }
-
-  function notify(m) {
-    if (!("Notification" in window) || Notification.permission !== 'granted') return;
-    new Notification(nick(m.sender), { body: m.text });
+  function notify(m){ if(!("Notification" in window)||Notification.permission!=='granted') return; new Notification(nick(m.sender),{body:m.text}); }
+  function send(){
+    const t=document.getElementById('text').value.trim(); if(!t) return;
+    document.getElementById('text').value=''; setTyping(false);
+    db.collection('messages').add({ sender:me, text:t, seen:false, createdAt:TS() });
   }
-
-  function send() {
-    const t = document.getElementById('text').value.trim();
-    if (!t) return;
-    document.getElementById('text').value = '';
-    db.collection('messages').add({
-      sender: me, text: t, seen: false,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
+  function videoCall(){ window.open('https://meet.jit.si/'+ROOM,'_blank'); }
+  function clearChat(){
+    if(!confirm('Sirf aapki side se chat delete hogi. Saamne wale ki safe rahegi. Delete karein?')) return;
+    db.collection('clears').doc(me).set({clearedAt:TS()}).then(startChat);
   }
-
-  function videoCall() { window.open('https://meet.jit.si/' + ROOM, '_blank'); }
-
-  function clearChat() {
-    if (!confirm('Sirf aapki side se chat delete hogi. Saamne wale ki safe rahegi. Delete karein?')) return;
-    db.collection('clears').doc(me).set({
-      clearedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }).then(function(){ startChat(); });
-  }
-
-  function logout() { auth.signOut(); }
+  function logout(){ auth.signOut(); }
+  function toggleDark(){ document.body.classList.toggle('dark');
+    localStorage.setItem('dark', document.body.classList.contains('dark')?'1':'0'); }
+  if(localStorage.getItem('dark')==='1') document.body.classList.add('dark');
 </script>
 </body>
 </html>
