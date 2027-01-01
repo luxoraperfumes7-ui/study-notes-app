@@ -8,8 +8,6 @@
   * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Arial,sans-serif; }
   body { height:100vh; overflow:hidden; }
   .hidden { display:none !important; }
-
-  /* LOGIN */
   #login { height:100vh; display:flex; flex-direction:column; justify-content:center;
     align-items:center; padding:20px;
     background:linear-gradient(135deg,#0f766e 0%,#075e54 50%,#053b35 100%); }
@@ -25,17 +23,15 @@
     background:linear-gradient(135deg,#25d366,#128c7e); color:#fff; border:none;
     border-radius:12px; font-size:17px; font-weight:bold; cursor:pointer;
     box-shadow:0 8px 20px rgba(37,211,102,0.4); transition:all .15s; }
-  #login button:hover { transform:translateY(-2px); box-shadow:0 12px 26px rgba(37,211,102,0.5); }
-  #login button:active { transform:translateY(1px); box-shadow:0 4px 10px rgba(37,211,102,0.4); }
+  #login button:hover { transform:translateY(-2px); }
+  #login button:active { transform:translateY(1px); }
   #loginMsg { color:#ffd0d0; margin-top:12px; font-size:14px; }
-
-  /* CHAT */
   #chat { display:flex; flex-direction:column; height:100vh;
     background:linear-gradient(160deg,#ece5dd,#d9cfc3); }
   .top { background:linear-gradient(135deg,#075e54,#0a7d6f); color:#fff; padding:14px;
     display:flex; justify-content:space-between; align-items:center;
     box-shadow:0 4px 15px rgba(0,0,0,0.25); z-index:5; }
-  .top b { font-size:15px; text-shadow:0 1px 3px rgba(0,0,0,0.3); }
+  .top b { font-size:15px; }
   .top button { background:rgba(255,255,255,0.18); color:#fff; border:none; padding:9px 12px;
     border-radius:10px; margin-left:6px; font-size:13px; cursor:pointer;
     box-shadow:0 3px 8px rgba(0,0,0,0.2); transition:all .15s; }
@@ -61,7 +57,7 @@
   .bottom button { background:linear-gradient(135deg,#075e54,#0a7d6f); color:#fff; border:none;
     width:48px; height:48px; border-radius:50%; margin-left:8px; font-size:20px; cursor:pointer;
     box-shadow:0 6px 15px rgba(7,94,84,0.4); transition:all .15s; }
-  .bottom button:hover { transform:scale(1.08) translateY(-2px); box-shadow:0 9px 20px rgba(7,94,84,0.5); }
+  .bottom button:hover { transform:scale(1.08) translateY(-2px); }
   .bottom button:active { transform:scale(0.95); }
 </style>
 </head>
@@ -110,7 +106,7 @@
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
   const db = firebase.firestore();
-  let me = '', unsub = null, firstLoad = true;
+  let me = '', unsub = null, firstLoad = true, myClearedAt = null;
 
   function esc(s){ const d=document.createElement('div'); d.innerText=s; return d.innerHTML; }
 
@@ -128,15 +124,22 @@
       document.getElementById('chat').classList.remove('hidden');
       document.getElementById('meName').innerText = 'Logged in: ' + me.split('@')[0];
       if ("Notification" in window && Notification.permission !== 'granted') Notification.requestPermission();
-      document.getElementById('messages').innerHTML = '';
-      firstLoad = true;
-      listen();
+      startChat();
     } else {
       document.getElementById('login').classList.remove('hidden');
       document.getElementById('chat').classList.add('hidden');
       if (unsub) unsub();
     }
   });
+
+  function startChat(){
+    db.collection('clears').doc(me).get().then(function(doc){
+      myClearedAt = (doc.exists && doc.data().clearedAt) ? doc.data().clearedAt : null;
+      document.getElementById('messages').innerHTML = '';
+      firstLoad = true;
+      listen();
+    });
+  }
 
   function fmtTime(m){
     if(!m.createdAt) return '';
@@ -150,7 +153,11 @@
   }
 
   function listen() {
-    unsub = db.collection('messages').orderBy('createdAt').onSnapshot(function(snap){
+    if (unsub) unsub();
+    let q = db.collection('messages');
+    if (myClearedAt) q = q.where('createdAt', '>', myClearedAt);
+    q = q.orderBy('createdAt');
+    unsub = q.onSnapshot(function(snap){
       const box = document.getElementById('messages');
       snap.docChanges().forEach(function(ch){
         const m = ch.doc.data(); const id = ch.doc.id; const mine = (m.sender === me);
@@ -193,8 +200,12 @@
   function videoCall() { window.open('https://meet.jit.si/' + ROOM, '_blank'); }
 
   function clearChat() {
-    if (!confirm('Saari chat delete kar dein?')) return;
-    db.collection('messages').get().then(snap => snap.forEach(d => d.ref.delete()));
+    if (!confirm('Sirf aapki side se chat delete hogi. Saamne wale ki safe rahegi. Delete karein?')) return;
+    db.collection('clears').doc(me).set({
+      clearedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){
+      startChat();
+    });
   }
 
   function logout() { auth.signOut(); }
