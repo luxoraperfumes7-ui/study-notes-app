@@ -63,7 +63,6 @@
     box-shadow:0 6px 15px rgba(7,94,84,0.4); transition:all .15s; }
   .bottom .send:hover { transform:scale(1.08) translateY(-2px); }
   .bottom .send:active { transform:scale(0.95); }
-  /* DARK MODE */
   body.dark #chat { background:linear-gradient(160deg,#0b141a,#1f2c34); }
   body.dark .other { background:linear-gradient(135deg,#202c33,#2a3942); color:#e9edef; }
   body.dark .me { background:linear-gradient(135deg,#005c4b,#025144); color:#e9edef; }
@@ -71,6 +70,21 @@
   body.dark .msg small { color:#aaa; }
   body.dark .bottom { background:#1f2c34; }
   body.dark .bottom input[type=text] { background:#2a3942; color:#e9edef; }
+  /* MOBILE SIZE FIX */
+  @media (max-width:600px){
+    #chat { height:100dvh; }
+    .top { padding:7px 9px; }
+    .avatar { width:34px; height:34px; font-size:15px; }
+    .pname { font-size:14px; }
+    .pstatus { font-size:10px; }
+    .top .icons button { padding:6px 7px; font-size:13px; margin-left:3px; box-shadow:none; }
+    .msg { max-width:82%; padding:7px 11px; font-size:14px; margin:6px 0; }
+    .name { font-size:10px; }
+    .msg small { font-size:9px; }
+    .bottom { padding:7px; }
+    .bottom input[type=text] { padding:11px 14px; font-size:14px; }
+    .bottom .send { width:44px; height:44px; font-size:18px; }
+  }
 </style>
 </head>
 <body>
@@ -155,7 +169,6 @@
     }
   });
 
-  /* PRESENCE + TYPING */
   function beat(){ db.collection('status').doc(me).set({ lastActive:TS(), typing:typingState }, {merge:true}); }
   function setTyping(v){ typingState=v; db.collection('status').doc(me).set({ typing:v, lastActive:TS() }, {merge:true}); }
   function startPresence(){
@@ -187,12 +200,10 @@
   }
   window.addEventListener('beforeunload',function(){ try{ db.collection('status').doc(me).set({typing:false},{merge:true}); }catch(e){} });
 
-  /* SOUND */
   function beep(){ try{ const a=new (window.AudioContext||window.webkitAudioContext)();
     const o=a.createOscillator(), g=a.createGain(); o.connect(g); g.connect(a.destination);
     o.frequency.value=620; g.gain.value=0.08; o.start(); o.stop(a.currentTime+0.15); }catch(e){} }
 
-  /* CHAT */
   function startChat(){
     db.collection('clears').doc(me).get().then(function(doc){
       myClearedAt=(doc.exists && doc.data().clearedAt)?doc.data().clearedAt:null;
